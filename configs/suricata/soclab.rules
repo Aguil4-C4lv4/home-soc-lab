@@ -1,0 +1,8 @@
+# Firmas propias del Home SOC Lab (sid 9000001-9000099)
+# Copiar a /var/lib/suricata/rules/soclab.rules y agregar a rule-files en suricata.yaml
+
+alert http any any -> $HOME_NET any (msg:"SOCLAB SQLi UNION SELECT en URI"; flow:to_server,established; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; classtype:web-application-attack; sid:9000001; rev:1;)
+alert http any any -> $HOME_NET any (msg:"SOCLAB Command Injection en parametro HTTP"; flow:to_server,established; http.request_body; pcre:"/(%3B|;|%7C|\||%26%26)\s*(cat|id|whoami|uname|nc|bash|wget|curl)\b/i"; classtype:web-application-attack; sid:9000002; rev:1;)
+alert tcp any any -> $HOME_NET 21 (msg:"SOCLAB vsftpd 2.3.4 backdoor trigger (USER con :))"; flow:to_server,established; content:"USER "; content:":)"; within:40; classtype:trojan-activity; sid:9000003; rev:1;)
+alert tcp any any -> $HOME_NET 6200 (msg:"SOCLAB conexion al puerto backdoor 6200 de vsftpd"; flags:S; classtype:trojan-activity; sid:9000004; rev:1;)
+alert tcp any any -> $HOME_NET any (msg:"SOCLAB posible escaneo SYN de puertos"; flags:S,12; flow:stateless; threshold:type both, track by_src, count 60, seconds 10; classtype:attempted-recon; sid:9000005; rev:1;)

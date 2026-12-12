@@ -1,0 +1,10 @@
+## Home SOC Lab - reglas auditd (Kali, host de Docker)
+## Instalar: sudo cp audit-soclab.rules /etc/audit/rules.d/ && sudo augenrules --load
+## Como los contenedores comparten el kernel de Kali, auditd ve sus procesos.
+
+# Cualquier proceso ejecutado por www-data (uid 33): command injection / web shell
+-a always,exit -F arch=b64 -S execve -F euid=33 -k soclab_www_exec
+-a always,exit -F arch=b32 -S execve -F euid=33 -k soclab_www_exec
+
+# Cambios en reglas de auditoría (evasión)
+-w /etc/audit/ -p wa -k soclab_audit_tamper

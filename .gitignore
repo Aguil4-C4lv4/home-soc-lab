@@ -1,0 +1,7 @@
+# Nunca subir certificados, logs del lab ni credenciales
+lab/logs/
+lab/webroot-watch/
+wazuh-docker/
+*.pem
+*.key
+.env

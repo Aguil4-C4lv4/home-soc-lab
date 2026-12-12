@@ -1,0 +1,64 @@
+# Home SOC Lab - víctimas (corre DENTRO de la VM Kali)
+# Red interna sin salida a internet. Kali (host de Docker) llega a las víctimas
+# por IP y actúa como atacante. Suricata escucha en la interfaz br-soclab.
+#
+#   docker compose up -d        # levantar
+#   docker compose down         # apagar (los logs quedan en ./logs)
+
+name: soclab
+
+networks:
+  soclab_net:
+    name: soclab_net
+    driver: bridge
+    internal: true            # sin salida a internet
+    driver_opts:
+      com.docker.network.bridge.name: br-soclab
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
+
+services:
+
+  # App web deliberadamente vulnerable (SQLi, XSS, command injection, LFI, upload)
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: dvwa
+    hostname: victim-web
+    networks:
+      soclab_net:
+        ipv4_address: 172.30.0.20
+    volumes:
+      - ./logs/dvwa:/var/log/apache2
+      - ./webroot-watch:/var/www/html/hackable/uploads   # FIM detecta web shells subidas
+    restart: unless-stopped
+    mem_limit: 512m
+
+  # Servidor SSH con usuarios de contraseña débil (fuerza bruta, login, persistencia)
+  victim-ssh:
+    build: ./victim-ssh
+    container_name: victim-ssh
+    hostname: victim-ssh
+    networks:
+      soclab_net:
+        ipv4_address: 172.30.0.30
+    volumes:
+      - ./logs/victim-ssh:/var/log/soclab
+    restart: unless-stopped
+    mem_limit: 256m
+
+  # Metasploitable 2: servicios legacy vulnerables (vsftpd 2.3.4, Samba, distcc...)
+  # Se monitorea a nivel red con Suricata (no admite agente Wazuh).
+  metasploitable2:
+    image: tleemcjr/metasploitable2:latest
+    container_name: metasploitable2
+    hostname: metasploitable
+    command: sh -c "/bin/services.sh && tail -f /dev/null"
+    tty: true
+    networks:
+      soclab_net:
+        ipv4_address: 172.30.0.40
+    restart: unless-stopped
+    mem_limit: 768m
+    profiles: ["legacy"]      # levantar con: docker compose --profile legacy up -d
